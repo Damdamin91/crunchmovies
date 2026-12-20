@@ -1,6 +1,7 @@
+
 /* =========================================
    CRUNCHMOVIES - HOME.JS
-   VIDEM STREAMING PLAYER EDITION
+   FIXED VIDEM STREAMING PLAYER EDITION
    ========================================= */
 
 // =========================================
@@ -11,15 +12,10 @@ const API_KEY = 'a31475ce1cd89df4b31e13e7af97f9c5';
 const BASE_URL = 'https://api.themoviedb.org/3';
 const IMG_URL = 'https://image.tmdb.org/t/p/original';
 
-let currentItem = null;
-let searchTimeout = null;
-
-// =========================================
-// VIDEM PLAYER CONFIGURATION
-// =========================================
-
 const VIDEM_BASE_URL = 'https://videm.cc/embed';
 
+let currentItem = null;
+let searchTimeout = null;
 let currentSeason = 1;
 let currentEpisode = 1;
 
@@ -34,10 +30,7 @@ function getVideoElement() {
 
 function setVideoStatus(message) {
     const status = document.getElementById('video-status');
-
-    if (status) {
-        status.textContent = message;
-    }
+    if (status) status.textContent = message;
 }
 
 
@@ -50,21 +43,19 @@ function getVidemFrame() {
     let player = getVideoElement();
 
     if (!player) {
-        console.error('Player element #modal-video not found.');
+        console.error('Player element not found.');
         setVideoStatus('Player container not found.');
         return null;
     }
 
-    // Convert existing HTML video into iframe.
     if (player.tagName.toLowerCase() !== 'iframe') {
 
         const iframe = document.createElement('iframe');
 
         iframe.id = 'modal-video';
-        iframe.className = player.className || '';
-
         iframe.style.width = '100%';
         iframe.style.height = '100%';
+        iframe.style.minHeight = '300px';
         iframe.style.border = '0';
         iframe.style.display = 'block';
         iframe.style.background = '#000';
@@ -80,7 +71,6 @@ function getVidemFrame() {
         iframe.setAttribute('referrerpolicy', 'origin');
 
         player.replaceWith(iframe);
-
         player = iframe;
     }
 
@@ -96,16 +86,12 @@ function createTVControls() {
 
     let controls = document.getElementById('videm-tv-controls');
 
-    if (controls) {
-        return controls;
-    }
+    if (controls) return controls;
 
     const player = getVidemFrame();
-
     if (!player) return null;
 
     controls = document.createElement('div');
-
     controls.id = 'videm-tv-controls';
 
     controls.style.cssText = `
@@ -124,39 +110,22 @@ function createTVControls() {
     controls.innerHTML = `
         <label style="font-size:13px;">
             Season:
-            <input
-                id="videm-season"
-                type="number"
-                min="1"
-                value="1"
-                style="width:60px;padding:7px;margin-left:5px;"
-            >
+            <input id="videm-season" type="number"
+                min="1" value="1"
+                style="width:60px;padding:7px;margin-left:5px;">
         </label>
 
         <label style="font-size:13px;">
             Episode:
-            <input
-                id="videm-episode"
-                type="number"
-                min="1"
-                value="1"
-                style="width:60px;padding:7px;margin-left:5px;"
-            >
+            <input id="videm-episode" type="number"
+                min="1" value="1"
+                style="width:60px;padding:7px;margin-left:5px;">
         </label>
 
-        <button
-            id="videm-play-episode"
-            type="button"
-            style="
-                padding:9px 16px;
-                background:#e50914;
-                color:white;
-                border:0;
-                border-radius:4px;
-                cursor:pointer;
-                font-weight:bold;
-            "
-        >
+        <button id="videm-play-episode" type="button"
+            style="padding:9px 16px;background:#e50914;
+            color:white;border:0;border-radius:4px;
+            cursor:pointer;font-weight:bold;">
             PLAY EPISODE
         </button>
     `;
@@ -166,11 +135,13 @@ function createTVControls() {
     document.getElementById('videm-play-episode')
         .addEventListener('click', function () {
 
-            const season = document.getElementById('videm-season');
-            const episode = document.getElementById('videm-episode');
+            const s = parseInt(
+                document.getElementById('videm-season').value, 10
+            );
 
-            const s = parseInt(season.value, 10);
-            const e = parseInt(episode.value, 10);
+            const e = parseInt(
+                document.getElementById('videm-episode').value, 10
+            );
 
             if (!Number.isInteger(s) || s < 1 ||
                 !Number.isInteger(e) || e < 1) {
@@ -224,24 +195,16 @@ function playVidemMovie(item) {
     }
 
     const player = getVidemFrame();
-
     if (!player) return;
 
     stopCrunchMovie();
 
     const movieID = encodeURIComponent(String(item.id));
 
-    const embedURL = ${VIDEM_BASE_URL}/movie/${movieID};
+    const embedURL = `${VIDEM_BASE_URL}/movie/${movieID}`;
 
     player.src = embedURL;
-
     player.style.display = 'block';
-
-    const controls = document.getElementById('videm-tv-controls');
-
-    if (controls) {
-        controls.style.display = 'none';
-    }
 
     setVideoStatus('Loading movie player...');
 }
@@ -259,12 +222,7 @@ function playVidemTV(item, season = 1, episode = 1) {
     }
 
     const player = getVidemFrame();
-
     if (!player) return;
-
-    stopCrunchMovie();
-
-    const tvID = encodeURIComponent(String(item.id));
 
     const s = parseInt(season, 10);
     const e = parseInt(episode, 10);
@@ -276,28 +234,28 @@ function playVidemTV(item, season = 1, episode = 1) {
         return;
     }
 
+    stopCrunchMovie();
+
     currentSeason = s;
     currentEpisode = e;
 
-    const embedURL =
-        ${VIDEM_BASE_URL}/tv/${tvID}/${s}/${e};
+    const tvID = encodeURIComponent(String(item.id));
+
+    const embedURL = `${VIDEM_BASE_URL}/tv/${tvID}/${s}/${e}`;
 
     player.src = embedURL;
-
     player.style.display = 'block';
 
     const controls = createTVControls();
 
     if (controls) {
-
         controls.style.display = 'flex';
 
         document.getElementById('videm-season').value = s;
-
         document.getElementById('videm-episode').value = e;
     }
 
-    setVideoStatus(Loading Season ${s}, Episode ${e}...);
+    setVideoStatus(`Loading Season ${s}, Episode ${e}...`);
 }
 
 
@@ -311,18 +269,12 @@ function changeServer() {
 
     const isTV =
         currentItem.media_type === 'tv' ||
-        (!currentItem.media_type &&
-         !currentItem.title &&
-         !!currentItem.name);
+        (!currentItem.title && !!currentItem.name);
 
     if (isTV) {
-
         playVidemTV(currentItem, 1, 1);
-
     } else {
-
         playVidemMovie(currentItem);
-
     }
 }
 
@@ -336,11 +288,11 @@ async function fetchTrending(type) {
     try {
 
         const response = await fetch(
-            ${BASE_URL}/trending/${type}/week?api_key=${API_KEY}
+            `${BASE_URL}/trending/${type}/week?api_key=${API_KEY}`
         );
 
         if (!response.ok) {
-            throw new Error('Unable to fetch trending content');
+            throw new Error(`TMDB error: ${response.status}`);
         }
 
         const data = await response.json();
@@ -352,8 +304,7 @@ async function fetchTrending(type) {
 
     } catch (error) {
 
-        console.error('Trending error:', error);
-
+        console.error(`Trending ${type} error:`, error);
         return [];
     }
 }
@@ -372,10 +323,12 @@ async function fetchTrendingAnime() {
         try {
 
             const response = await fetch(
-                ${BASE_URL}/trending/tv/week?api_key=${API_KEY}&page=${page}
+                `${BASE_URL}/trending/tv/week?api_key=${API_KEY}&page=${page}`
             );
 
-            if (!response.ok) continue;
+            if (!response.ok) {
+                throw new Error(`TMDB error: ${response.status}`);
+            }
 
             const data = await response.json();
 
@@ -413,7 +366,6 @@ function displayBanner(item) {
     if (!item) return;
 
     const banner = document.getElementById('banner');
-
     const title = document.getElementById('banner-title');
 
     if (!banner || !title) return;
@@ -421,11 +373,10 @@ function displayBanner(item) {
     if (item.backdrop_path) {
 
         banner.style.backgroundImage =
-            url("${IMG_URL}${item.backdrop_path}");
+            `url("${IMG_URL}${item.backdrop_path}")`;
     }
 
-    title.textContent =
-        item.title || item.name || 'Trending';
+    title.textContent = item.title || item.name || 'Trending';
 }
 
 
@@ -438,7 +389,7 @@ function displayList(items, containerId) {
     const container = document.getElementById(containerId);
 
     if (!container) {
-        console.warn(Container #${containerId} not found.);
+        console.warn(`Container #${containerId} not found.`);
         return;
     }
 
@@ -450,10 +401,8 @@ function displayList(items, containerId) {
 
         const img = document.createElement('img');
 
-        img.src = ${IMG_URL}${item.poster_path};
-
+        img.src = `${IMG_URL}${item.poster_path}`;
         img.alt = item.title || item.name || 'Poster';
-
         img.loading = 'lazy';
 
         img.addEventListener('click', () => {
@@ -461,8 +410,8 @@ function displayList(items, containerId) {
         });
 
         container.appendChild(img);
-
     });
+
 }
 
 
@@ -474,39 +423,30 @@ function showDetails(item) {
 
     if (!item) return;
 
-    // Stop previously selected movie.
     stopCrunchMovie();
 
     currentItem = item;
 
     const title = document.getElementById('modal-title');
-
     const description = document.getElementById('modal-description');
-
     const image = document.getElementById('modal-image');
-
     const rating = document.getElementById('modal-rating');
-
     const modal = document.getElementById('modal');
 
     if (!modal) return;
 
     if (title) {
-
-        title.textContent =
-            item.title || item.name || 'Untitled';
+        title.textContent = item.title || item.name || 'Untitled';
     }
 
     if (description) {
-
         description.textContent =
             item.overview || 'No description available.';
     }
 
     if (image) {
-
         image.src = item.poster_path
-            ? ${IMG_URL}${item.poster_path}
+            ? `${IMG_URL}${item.poster_path}`
             : '';
 
         image.alt = item.title || item.name || '';
@@ -555,32 +495,22 @@ function closeModal() {
 function openSearchModal() {
 
     const modal = document.getElementById('search-modal');
-
     const input = document.getElementById('search-input');
 
-    if (modal) {
-        modal.style.display = 'flex';
-    }
+    if (modal) modal.style.display = 'flex';
 
-    if (input) {
-        input.focus();
-    }
+    if (input) input.focus();
 }
 
 
 function closeSearchModal() {
 
     const modal = document.getElementById('search-modal');
-
     const results = document.getElementById('search-results');
 
-    if (modal) {
-        modal.style.display = 'none';
-    }
+    if (modal) modal.style.display = 'none';
 
-    if (results) {
-        results.innerHTML = '';
-    }
+    if (results) results.innerHTML = '';
 }
 
 
@@ -591,7 +521,6 @@ function closeSearchModal() {
 async function searchTMDB() {
 
     const input = document.getElementById('search-input');
-
     const container = document.getElementById('search-results');
 
     if (!input || !container) return;
@@ -601,9 +530,7 @@ async function searchTMDB() {
     clearTimeout(searchTimeout);
 
     if (!query) {
-
         container.innerHTML = '';
-
         return;
     }
 
@@ -614,11 +541,11 @@ async function searchTMDB() {
         try {
 
             const response = await fetch(
-                ${BASE_URL}/search/multi?api_key=${API_KEY}&query=${encodeURIComponent(query)}
+                `${BASE_URL}/search/multi?api_key=${API_KEY}&query=${encodeURIComponent(query)}`
             );
 
             if (!response.ok) {
-                throw new Error('Search failed');
+                throw new Error(`Search failed: ${response.status}`);
             }
 
             const data = await response.json();
@@ -636,26 +563,19 @@ async function searchTMDB() {
 
                 const img = document.createElement('img');
 
-                img.src = ${IMG_URL}${item.poster_path};
-
+                img.src = `${IMG_URL}${item.poster_path}`;
                 img.alt = item.title || item.name || 'Poster';
-
                 img.loading = 'lazy';
 
                 img.addEventListener('click', () => {
-
                     closeSearchModal();
-
                     showDetails(item);
-
                 });
 
                 container.appendChild(img);
-
             });
 
             if (!container.children.length) {
-
                 container.textContent = 'No results found.';
             }
 
@@ -677,17 +597,19 @@ async function searchTMDB() {
 
 async function init() {
 
+    console.log('CrunchMovies initializing...');
+
     try {
 
         const [movies, tvShows, anime] = await Promise.all([
-
             fetchTrending('movie'),
-
             fetchTrending('tv'),
-
             fetchTrendingAnime()
-
         ]);
+
+        console.log('Movies loaded:', movies.length);
+        console.log('TV Shows loaded:', tvShows.length);
+        console.log('Anime loaded:', anime.length);
 
         if (movies.length > 0) {
 
@@ -698,9 +620,7 @@ async function init() {
         }
 
         displayList(movies, 'movies-list');
-
         displayList(tvShows, 'tvshows-list');
-
         displayList(anime, 'anime-list');
 
     } catch (error) {
@@ -711,82 +631,55 @@ async function init() {
 
 
 // =========================================
+// FULLSCREEN SUPPORT
+// =========================================
+
+function initializeFullscreen() {
+
+    const container = document.getElementById('video-container');
+
+    if (!container) return;
+
+    if (container.dataset.fullscreenReady === 'true') return;
+
+    container.dataset.fullscreenReady = 'true';
+
+    container.addEventListener('dblclick', async function (event) {
+
+        if (event.target === container) return;
+
+        try {
+
+            if (document.fullscreenElement) {
+                await document.exitFullscreen();
+            } else if (container.requestFullscreen) {
+                await container.requestFullscreen();
+            }
+
+        } catch (error) {
+
+            console.error('Fullscreen error:', error);
+        }
+    });
+
+    document.addEventListener('fullscreenchange', function () {
+
+        console.log(
+            document.fullscreenElement
+                ? 'CrunchMovies: Fullscreen ON'
+                : 'CrunchMovies: Fullscreen OFF'
+        );
+    });
+}
+
+
+// =========================================
 // START WEBSITE
 // =========================================
 
-document.addEventListener('DOMContentLoaded', init);
+document.addEventListener('DOMContentLoaded', function () {
 
+    initializeFullscreen();
+    init();
 
-
-
-/* =========================================
-   CRUNCHMOVIES FULLSCREEN SUPPORT
-   VIDEM IFRAME PLAYER
-========================================= */
-
-(function () {
-
-    function initializeFullscreen() {
-
-        const container = document.getElementById("video-container");
-
-        if (!container) return;
-
-        // Avoid duplicate listeners
-        if (container.dataset.fullscreenReady === "true") return;
-
-        container.dataset.fullscreenReady = "true";
-
-        // Double-click the player container
-        container.addEventListener("dblclick", async function (event) {
-
-            // Ignore double-clicks outside the player
-            if (event.target === container) return;
-
-            try {
-
-                if (document.fullscreenElement) {
-
-                    await document.exitFullscreen();
-
-                } else if (container.requestFullscreen) {
-
-                    await container.requestFullscreen();
-
-                }
-
-            } catch (error) {
-
-                console.error("Fullscreen error:", error);
-
-            }
-
-        });
-
-        // Fullscreen status
-        document.addEventListener("fullscreenchange", function () {
-
-            console.log(
-                document.fullscreenElement
-                    ? "CrunchMovies: Fullscreen ON"
-                    : "CrunchMovies: Fullscreen OFF"
-            );
-
-        });
-
-    }
-
-    if (document.readyState === "loading") {
-
-        document.addEventListener(
-            "DOMContentLoaded",
-            initializeFullscreen
-        );
-
-    } else {
-
-        initializeFullscreen();
-
-    }
-
-})();
+});
