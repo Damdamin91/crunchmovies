@@ -1,0 +1,11 @@
+
+{
+  "name": "CrunchMovies",
+  "short_name": "CrunchMovies",
+  "description": "Movies, TV Shows and Anime",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000"
+}
