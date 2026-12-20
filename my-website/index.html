@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="en">
 
@@ -10,10 +10,6 @@
 
   <!-- CSS -->
   <link rel="stylesheet" href="css/home.css">
-  <link rel="preload" href="css/home.css" as="style">
-
-  <!-- JavaScript -->
-  <script defer src="js/home.js"></script>
 
   <!-- PWA Manifest -->
   <link rel="manifest" href="manifest.json">
@@ -23,7 +19,10 @@
     href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
   <!-- HLS.js -->
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+
+  <!-- Main JavaScript -->
+  <script defer src="js/home.js"></script>
 
 </head>
 
@@ -49,12 +48,14 @@
 
   </div>
 
+
   <!-- MAIN BANNER -->
   <div class="banner" id="banner">
 
     <h1 id="banner-title"></h1>
 
   </div>
+
 
   <!-- TRENDING MOVIES -->
   <div class="row">
@@ -65,6 +66,7 @@
 
   </div>
 
+
   <!-- TRENDING TV SHOWS -->
   <div class="row">
 
@@ -74,6 +76,7 @@
 
   </div>
 
+
   <!-- TRENDING ANIME -->
   <div class="row">
 
@@ -82,6 +85,7 @@
     <div class="list" id="anime-list"></div>
 
   </div>
+
 
   <!-- MOVIE DETAILS MODAL -->
   <div class="modal" id="modal">
@@ -93,6 +97,7 @@
         onclick="closeModal()"
         style="color:red;"
       >&times;</span>
+
 
       <!-- MOVIE INFORMATION -->
       <div class="modal-body">
@@ -115,7 +120,8 @@
 
       </div>
 
-      <!-- FULL MOVIE PLAYER -->
+
+      <!-- SERVER SELECTOR -->
       <div class="server-selector">
 
         <label for="server">Full Movie Player:</label>
@@ -127,26 +133,43 @@
         </select>
 
       </div>
-     
-<!-- VIDEO PLAYER -->
-<div class="video-container" id="video-container">
 
-  <video
-    id="modal-video"
-    controls
-    playsinline
-    preload="metadata"
-    poster=""
-    style="width:100%; height:auto; background:#000; aspect-ratio:16/9;"
-  >
-    Your browser does not support HTML5 video.
-  </video>
 
-  <p id="video-status">
-    Select an available video source.
-  </p>
+      <!-- VIDEO PLAYER -->
+      <div class="video-container" id="video-container">
 
-</div>
+        <video
+          id="modal-video"
+          controls
+          playsinline
+          webkit-playsinline
+          preload="metadata"
+          poster=""
+        >
+          Your browser does not support HTML5 video.
+        </video>
+
+        <!-- CUSTOM FULLSCREEN BUTTON -->
+        <button
+          type="button"
+          id="fullscreen-btn"
+          class="fullscreen-btn"
+          aria-label="Enter fullscreen"
+          title="Fullscreen"
+        >
+          <i class="fas fa-expand"></i>
+        </button>
+
+        <p id="video-status">
+          Select an available video source.
+        </p>
+
+      </div>
+
+    </div>
+
+  </div>
+
 
   <!-- SEARCH MODAL -->
   <div class="search-modal" id="search-modal">
@@ -167,6 +190,7 @@
     <div class="results" id="search-results"></div>
 
   </div>
+
 
   <!-- FOOTER -->
   <footer class="footer">
@@ -189,9 +213,95 @@
 
   </footer>
 
-  <!-- HOME SCRIPT -->
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
-  <script src="js/home.js"></script>
+
+  <!-- FULLSCREEN FUNCTIONALITY -->
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+      const videoContainer = document.getElementById("video-container");
+      const video = document.getElementById("modal-video");
+      const fullscreenBtn = document.getElementById("fullscreen-btn");
+
+      if (!videoContainer || !video || !fullscreenBtn) return;
+
+      function isFullscreen() {
+        return !!(
+          document.fullscreenElement ||
+          document.webkitFullscreenElement ||
+          video.webkitDisplayingFullscreen
+        );
+      }
+
+      function updateFullscreenButton() {
+        const active = isFullscreen();
+
+        fullscreenBtn.innerHTML = active
+          ? '<i class="fas fa-compress"></i>'
+          : '<i class="fas fa-expand"></i>';
+
+        fullscreenBtn.setAttribute(
+          "aria-label",
+          active ? "Exit fullscreen" : "Enter fullscreen"
+        );
+      }
+
+      fullscreenBtn.addEventListener("click", async function () {
+
+        try {
+
+          if (isFullscreen()) {
+
+            if (document.exitFullscreen) {
+              await document.exitFullscreen();
+            } else if (document.webkitExitFullscreen) {
+              document.webkitExitFullscreen();
+            } else if (video.webkitExitFullscreen) {
+              video.webkitExitFullscreen();
+            }
+
+          } else {
+
+            if (videoContainer.requestFullscreen) {
+
+              await videoContainer.requestFullscreen();
+
+            } else if (videoContainer.webkitRequestFullscreen) {
+
+              videoContainer.webkitRequestFullscreen();
+
+            } else if (video.webkitEnterFullscreen) {
+
+              video.webkitEnterFullscreen();
+
+            } else {
+
+              alert("Fullscreen is not supported by this browser.");
+
+            }
+
+          }
+
+        } catch (error) {
+
+          console.error("Fullscreen error:", error);
+
+        }
+
+        updateFullscreenButton();
+
+      });
+
+      document.addEventListener("fullscreenchange", updateFullscreenButton);
+      document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
+
+      video.addEventListener("webkitbeginfullscreen", updateFullscreenButton);
+      video.addEventListener("webkitendfullscreen", updateFullscreenButton);
+
+      updateFullscreenButton();
+
+    });
+  </script>
+
 
   <!-- POPADS ADVERTISEMENT - PRESERVED -->
   <script type="text/javascript" data-cfasync="false">
@@ -202,3 +312,4 @@
 
 </body>
 </html>
+```
