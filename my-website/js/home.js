@@ -716,3 +716,57 @@ async function init() {
 // =========================================
 
 document.addEventListener('DOMContentLoaded', init);
+
+
+
+/* =========================================
+   CRUNCHMOVIES FULLSCREEN VIDEO SUPPORT
+========================================= */
+
+(function () {
+
+  const video = document.getElementById("modal-video");
+  const container = document.getElementById("video-container");
+
+  if (!video || !container) return;
+
+  // Double-click video to enter or exit fullscreen
+  video.addEventListener("dblclick", async function () {
+
+    try {
+
+      if (document.fullscreenElement) {
+
+        await document.exitFullscreen();
+
+      } else if (container.requestFullscreen) {
+
+        await container.requestFullscreen();
+
+      } else if (video.webkitEnterFullscreen) {
+
+        video.webkitEnterFullscreen();
+
+      }
+
+    } catch (error) {
+
+      console.error("Fullscreen error:", error);
+
+    }
+
+  });
+
+  // Handle fullscreen changes
+  document.addEventListener("fullscreenchange", function () {
+
+    if (document.fullscreenElement === container) {
+      console.log("Video entered fullscreen");
+    } else {
+      console.log("Video exited fullscreen");
+    }
+
+  });
+
+})();
+
