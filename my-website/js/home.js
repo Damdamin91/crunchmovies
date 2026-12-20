@@ -871,7 +871,11 @@ async function init() {
 // START WEBSITE
 // =========================================
 
-document.addEventListener('DOMContentLoaded', init);
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+} else {
+    init();
+}
 
 // =========================================
 // END OF CRUNCHMOVIES HOME.JS
