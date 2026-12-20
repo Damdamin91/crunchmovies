@@ -672,6 +672,29 @@ function initializeFullscreen() {
     });
 }
 
+      
+function openMovieFullscreen() {
+
+    const player = document.getElementById('modal-video');
+
+    if (!player) {
+        console.error('Streaming iframe not found.');
+        return;
+    }
+
+    if (document.fullscreenElement) {
+        document.exitFullscreen();
+        return;
+    }
+
+    if (player.requestFullscreen) {
+        player.requestFullscreen();
+    } else if (player.webkitRequestFullscreen) {
+        player.webkitRequestFullscreen();
+    } else {
+        console.error('Fullscreen is not supported.');
+    }
+}
 
 // =========================================
 // START WEBSITE
