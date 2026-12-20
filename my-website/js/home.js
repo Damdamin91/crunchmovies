@@ -1,123 +1,457 @@
-const API_KEY = 'a31475ce1cd89df4b31e13e7af97f9c5';
-    const BASE_URL = 'https://api.themoviedb.org/3';
-    const IMG_URL = 'https://image.tmdb.org/t/p/original';
-    let currentItem;
 
-    async function fetchTrending(type) {
-      const res = await fetch(`${BASE_URL}/trending/${type}/week?api_key=${API_KEY}`);
-      const data = await res.json();
-      return data.results;
+/* =========================================
+   CRUNCHMOVIES - HOME.JS
+   Full Movie Player Edition
+   ========================================= */
+
+// TMDB CONFIGURATION
+const API_KEY = 'a31475ce1cd89df4b31e13e7af97f9c5';
+const BASE_URL = 'https://api.themoviedb.org/3';
+const IMG_URL = 'https://image.tmdb.org/t/p/original';
+
+let currentItem = null;
+let searchTimeout = null;
+
+
+// =========================================
+// AUTHORIZED FULL MOVIE SOURCES
+// =========================================
+
+// Add your authorized full movie embed URLs here.
+// The key must be the TMDB ID.
+//
+// Example:
+// "12345": "https://your-authorized-provider.com/embed/abc123"
+
+const AUTHORIZED_VIDEO_SOURCES = {
+};
+
+
+// =========================================
+// FETCH TRENDING CONTENT
+// =========================================
+
+async function fetchTrending(type) {
+  try {
+    const response = await fetch(
+      `${BASE_URL}/trending/${type}/week?api_key=${API_KEY}`
+    );
+
+    if (!response.ok) {
+      throw new Error('Unable to fetch trending content');
     }
 
-    async function fetchTrendingAnime() {
+    const data = await response.json();
+
+    return data.results || [];
+
+  } catch (error) {
+    console.error('Trending error:', error);
+    return [];
+  }
+}
+
+
+// =========================================
+// FETCH TRENDING ANIME
+// =========================================
+
+async function fetchTrendingAnime() {
+
   let allResults = [];
 
-  // Fetch from multiple pages to get more anime (max 3 pages for demo)
   for (let page = 1; page <= 3; page++) {
-    const res = await fetch(`${BASE_URL}/trending/tv/week?api_key=${API_KEY}&page=${page}`);
-    const data = await res.json();
-    const filtered = data.results.filter(item =>
-      item.original_language === 'ja' && item.genre_ids.includes(16)
-    );
-    allResults = allResults.concat(filtered);
+
+    try {
+
+      const response = await fetch(
+        `${BASE_URL}/trending/tv/week?api_key=${API_KEY}&page=${page}`
+      );
+
+      if (!response.ok) continue;
+
+      const data = await response.json();
+
+      const filtered = (data.results || []).filter(item =>
+        item.original_language === 'ja' &&
+        item.genre_ids.includes(16)
+      );
+
+      allResults = allResults.concat(filtered);
+
+    } catch (error) {
+      console.error('Anime fetch error:', error);
+    }
+
   }
 
   return allResults;
 }
 
 
-    function displayBanner(item) {
-      document.getElementById('banner').style.backgroundImage = `url(${IMG_URL}${item.backdrop_path})`;
-      document.getElementById('banner-title').textContent = item.title || item.name;
+// =========================================
+// DISPLAY MAIN BANNER
+// =========================================
+
+function displayBanner(item) {
+
+  if (!item) return;
+
+  const banner = document.getElementById('banner');
+  const title = document.getElementById('banner-title');
+
+  if (!banner || !title) return;
+
+  if (item.backdrop_path) {
+
+    banner.style.backgroundImage =
+      `url("${IMG_URL}${item.backdrop_path}")`;
+
+  }
+
+  title.textContent = item.title || item.name || 'Trending';
+
+}
+
+
+// =========================================
+// DISPLAY MOVIE / TV / ANIME LIST
+// =========================================
+
+function displayList(items, containerId) {
+
+  const container = document.getElementById(containerId);
+
+  if (!container) return;
+
+  container.innerHTML = '';
+
+  items.forEach(item => {
+
+    if (!item.poster_path) return;
+
+    const img = document.createElement('img');
+
+    img.src = `${IMG_URL}${item.poster_path}`;
+    img.alt = item.title || item.name || 'Poster';
+
+    img.loading = 'lazy';
+
+    img.onclick = () => showDetails(item);
+
+    container.appendChild(img);
+
+  });
+
+}
+
+
+// =========================================
+// SHOW MOVIE DETAILS
+// =========================================
+
+function showDetails(item) {
+
+  currentItem = item;
+
+  const title = document.getElementById('modal-title');
+  const description = document.getElementById('modal-description');
+  const image = document.getElementById('modal-image');
+  const rating = document.getElementById('modal-rating');
+  const modal = document.getElementById('modal');
+
+  title.textContent = item.title || item.name || 'Untitled';
+
+  description.textContent =
+    item.overview || 'No description available.';
+
+  image.src = item.poster_path
+    ? `${IMG_URL}${item.poster_path}`
+    : '';
+
+  image.alt = item.title || item.name || '';
+
+  const stars = Math.round((item.vote_average || 0) / 2);
+
+  rating.textContent = '★'.repeat(stars) +
+    '☆'.repeat(5 - stars);
+
+  modal.style.display = 'flex';
+
+  changeServer();
+
+}
+
+
+// =========================================
+// FULL MOVIE PLAYER
+// =========================================
+
+function changeServer() {
+
+  if (!currentItem) return;
+
+  const player = document.getElementById('modal-video');
+
+  if (!player) return;
+
+  // Stop any previous playback
+  player.removeAttribute('src');
+  player.removeAttribute('srcdoc');
+
+  const movieID = String(currentItem.id);
+
+  const videoURL = AUTHORIZED_VIDEO_SOURCES[movieID];
+
+  if (!videoURL) {
+
+    player.srcdoc = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+      </head>
+
+      <body style="
+        margin:0;
+        background:#111;
+        color:white;
+        font-family:Arial,sans-serif;
+        display:flex;
+        justify-content:center;
+        align-items:center;
+        height:100vh;
+        text-align:center;
+      ">
+
+        <div style="padding:20px;">
+
+          <h2>Full Movie Unavailable</h2>
+
+          <p>
+            No authorized full-movie source
+            is currently configured for this title.
+          </p>
+
+        </div>
+
+      </body>
+      </html>
+    `;
+
+    return;
+
+  }
+
+  // Only permit HTTPS video URLs
+  try {
+
+    const parsedURL = new URL(videoURL);
+
+    if (parsedURL.protocol !== 'https:') {
+      throw new Error('HTTPS is required');
     }
 
-    function displayList(items, containerId) {
-      const container = document.getElementById(containerId);
-      container.innerHTML = '';
-      items.forEach(item => {
-        const img = document.createElement('img');
-        img.src = `${IMG_URL}${item.poster_path}`;
-        img.alt = item.title || item.name;
-        img.onclick = () => showDetails(item);
-        container.appendChild(img);
-      });
-    }
+  } catch (error) {
 
-    function showDetails(item) {
-      currentItem = item;
-      document.getElementById('modal-title').textContent = item.title || item.name;
-      document.getElementById('modal-description').textContent = item.overview;
-      document.getElementById('modal-image').src = `${IMG_URL}${item.poster_path}`;
-      document.getElementById('modal-rating').innerHTML = '★'.repeat(Math.round(item.vote_average / 2));
-      changeServer();
-      document.getElementById('modal').style.display = 'flex';
-    }
+    console.error('Invalid video URL:', error);
 
-    function changeServer() {
-      const server = document.getElementById('server').value;
-      const type = currentItem.media_type === "movie" ? "movie" : "tv";
-      let embedURL = "";
+    player.srcdoc = `
+      <body style="
+        background:#111;
+        color:white;
+        font-family:Arial;
+        text-align:center;
+        padding:30px;">
+        <h3>Invalid Video Source</h3>
+      </body>
+    `;
 
-      if (server === "vidsrc.cc") {
-        embedURL = `https://vidsrc.cc/v2/embed/${type}/${currentItem.id}`;
-      } else if (server === "vidsrc.me") {
-        embedURL = `https://vidsrc.net/embed/${type}/?tmdb=${currentItem.id}`;
-      } else if (server === "player.videasy.net") {
-        embedURL = `https://player.videasy.net/${type}/${currentItem.id}`;
+    return;
+
+  }
+
+  player.srcdoc = '';
+  player.src = videoURL;
+
+}
+
+
+// =========================================
+// CLOSE MOVIE MODAL
+// =========================================
+
+function closeModal() {
+
+  const modal = document.getElementById('modal');
+  const player = document.getElementById('modal-video');
+
+  modal.style.display = 'none';
+
+  if (player) {
+
+    player.removeAttribute('src');
+    player.removeAttribute('srcdoc');
+
+  }
+
+  currentItem = null;
+
+}
+
+
+// =========================================
+// SEARCH MODAL
+// =========================================
+
+function openSearchModal() {
+
+  const modal = document.getElementById('search-modal');
+
+  modal.style.display = 'flex';
+
+  document.getElementById('search-input').focus();
+
+}
+
+
+function closeSearchModal() {
+
+  document.getElementById('search-modal').style.display = 'none';
+
+  document.getElementById('search-results').innerHTML = '';
+
+}
+
+
+// =========================================
+// SEARCH MOVIES / TV SHOWS / ANIME
+// =========================================
+
+async function searchTMDB() {
+
+  const query = document.getElementById('search-input').value.trim();
+
+  const container = document.getElementById('search-results');
+
+  clearTimeout(searchTimeout);
+
+  if (!query) {
+
+    container.innerHTML = '';
+
+    return;
+
+  }
+
+  searchTimeout = setTimeout(async () => {
+
+    try {
+
+      container.innerHTML = '<p>Searching...</p>';
+
+      const response = await fetch(
+        `${BASE_URL}/search/multi?api_key=${API_KEY}&query=${encodeURIComponent(query)}`
+      );
+
+      if (!response.ok) {
+        throw new Error('Search failed');
       }
 
-      document.getElementById('modal-video').src = embedURL;
-    }
+      const data = await response.json();
 
-    function closeModal() {
-      document.getElementById('modal').style.display = 'none';
-      document.getElementById('modal-video').src = '';
-    }
-
-    function openSearchModal() {
-      document.getElementById('search-modal').style.display = 'flex';
-      document.getElementById('search-input').focus();
-    }
-
-    function closeSearchModal() {
-      document.getElementById('search-modal').style.display = 'none';
-      document.getElementById('search-results').innerHTML = '';
-    }
-
-    async function searchTMDB() {
-      const query = document.getElementById('search-input').value;
-      if (!query.trim()) {
-        document.getElementById('search-results').innerHTML = '';
-        return;
-      }
-
-      const res = await fetch(`${BASE_URL}/search/multi?api_key=${API_KEY}&query=${query}`);
-      const data = await res.json();
-
-      const container = document.getElementById('search-results');
       container.innerHTML = '';
-      data.results.forEach(item => {
-        if (!item.poster_path) return;
+
+      (data.results || []).forEach(item => {
+
+        if (
+          !item.poster_path ||
+          !['movie', 'tv'].includes(item.media_type)
+        ) return;
+
         const img = document.createElement('img');
+
         img.src = `${IMG_URL}${item.poster_path}`;
-        img.alt = item.title || item.name;
+
+        img.alt = item.title || item.name || 'Poster';
+
+        img.loading = 'lazy';
+
         img.onclick = () => {
+
           closeSearchModal();
+
           showDetails(item);
+
         };
+
         container.appendChild(img);
+
       });
+
+      if (!container.children.length) {
+
+        container.textContent = 'No results found.';
+
+      }
+
+    } catch (error) {
+
+      console.error('Search error:', error);
+
+      container.textContent = 'Unable to search right now.';
+
     }
 
-    async function init() {
-      const movies = await fetchTrending('movie');
-      const tvShows = await fetchTrending('tv');
-      const anime = await fetchTrendingAnime();
+  }, 350);
 
-      displayBanner(movies[Math.floor(Math.random() * movies.length)]);
-      displayList(movies, 'movies-list');
-      displayList(tvShows, 'tvshows-list');
-      displayList(anime, 'anime-list');
+}
+
+
+// =========================================
+// INITIALIZE WEBSITE
+// =========================================
+
+async function init() {
+
+  try {
+
+    const [movies, tvShows, anime] = await Promise.all([
+
+      fetchTrending('movie'),
+
+      fetchTrending('tv'),
+
+      fetchTrendingAnime()
+
+    ]);
+
+    if (movies.length > 0) {
+
+      const randomMovie =
+        movies[Math.floor(Math.random() * movies.length)];
+
+      displayBanner(randomMovie);
+
     }
 
-    init();
+    displayList(movies, 'movies-list');
+
+    displayList(tvShows, 'tvshows-list');
+
+    displayList(anime, 'anime-list');
+
+  } catch (error) {
+
+    console.error('Website initialization error:', error);
+
+  }
+
+}
+
+
+// =========================================
+// START WEBSITE
+// =========================================
+
+document.addEventListener('DOMContentLoaded', init);
