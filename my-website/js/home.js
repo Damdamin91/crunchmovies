@@ -1,8 +1,8 @@
-
+```javascript
 /* =========================================
    CRUNCHMOVIES - HOME.JS
-   VIDEM STREAMING PLAYER EDITION
-   ========================================= */
+   VIDEM IFRAME PLAYER + FULLSCREEN SUPPORT
+========================================= */
 
 // =========================================
 // TMDB CONFIGURATION
@@ -14,9 +14,10 @@ const IMG_URL = 'https://image.tmdb.org/t/p/original';
 
 let currentItem = null;
 let searchTimeout = null;
+let searchRequestId = 0;
 
 // =========================================
-// VIDEM PLAYER CONFIGURATION
+// VIDEM CONFIGURATION
 // =========================================
 
 const VIDEM_BASE_URL = 'https://videm.cc/embed';
@@ -24,13 +25,16 @@ const VIDEM_BASE_URL = 'https://videm.cc/embed';
 let currentSeason = 1;
 let currentEpisode = 1;
 
-
 // =========================================
 // PLAYER ELEMENTS
 // =========================================
 
 function getVideoElement() {
     return document.getElementById('modal-video');
+}
+
+function getVideoContainer() {
+    return document.getElementById('video-container');
 }
 
 function setVideoStatus(message) {
@@ -41,6 +45,123 @@ function setVideoStatus(message) {
     }
 }
 
+// =========================================
+// FULLSCREEN SUPPORT
+// =========================================
+
+function isPlayerFullscreen() {
+
+    const container = getVideoContainer();
+
+    return !!(
+        document.fullscreenElement === container ||
+        document.webkitFullscreenElement === container
+    );
+}
+
+function updateFullscreenButton() {
+
+    const button = document.getElementById('fullscreen-btn');
+
+    if (!button) return;
+
+    const fullscreen = isPlayerFullscreen();
+
+    button.innerHTML = fullscreen
+        ? '<i class="fas fa-compress"></i>'
+        : '<i class="fas fa-expand"></i>';
+
+    button.title = fullscreen
+        ? 'Exit Fullscreen'
+        : 'Enter Fullscreen';
+
+    button.setAttribute(
+        'aria-label',
+        fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'
+    );
+}
+
+async function togglePlayerFullscreen() {
+
+    const container = getVideoContainer();
+
+    if (!container) {
+        console.error('Video container not found.');
+        return;
+    }
+
+    try {
+
+        if (isPlayerFullscreen()) {
+
+            if (document.exitFullscreen) {
+
+                await document.exitFullscreen();
+
+            } else if (document.webkitExitFullscreen) {
+
+                document.webkitExitFullscreen();
+
+            }
+
+        } else {
+
+            if (container.requestFullscreen) {
+
+                await container.requestFullscreen();
+
+            } else if (container.webkitRequestFullscreen) {
+
+                container.webkitRequestFullscreen();
+
+            } else {
+
+                setVideoStatus(
+                    'Fullscreen is not supported by this browser. Use the embedded player controls.'
+                );
+
+                return;
+            }
+
+        }
+
+    } catch (error) {
+
+        console.error('Fullscreen error:', error);
+
+        setVideoStatus(
+            'Unable to enter fullscreen. Try the embedded player fullscreen control.'
+        );
+
+    }
+
+    updateFullscreenButton();
+}
+
+function initializeFullscreen() {
+
+    const button = document.getElementById('fullscreen-btn');
+
+    if (button && button.dataset.initialized !== 'true') {
+
+        button.dataset.initialized = 'true';
+
+        button.addEventListener('click', togglePlayerFullscreen);
+
+    }
+
+    document.addEventListener(
+        'fullscreenchange',
+        updateFullscreenButton
+    );
+
+    document.addEventListener(
+        'webkitfullscreenchange',
+        updateFullscreenButton
+    );
+
+    updateFullscreenButton();
+}
 
 // =========================================
 // CREATE VIDEM IFRAME
@@ -51,18 +172,23 @@ function getVidemFrame() {
     let player = getVideoElement();
 
     if (!player) {
-        console.error('Player element #modal-video not found.');
+
+        console.error('Player element not found.');
+
         setVideoStatus('Player container not found.');
+
         return null;
     }
 
-    // Convert existing HTML video into iframe.
+    // Convert HTML video into iframe only once.
+
     if (player.tagName.toLowerCase() !== 'iframe') {
 
         const iframe = document.createElement('iframe');
 
         iframe.id = 'modal-video';
-        iframe.className = player.className || '';
+
+        iframe.title = 'CrunchMovies Video Player';
 
         iframe.style.width = '100%';
         iframe.style.height = '100%';
@@ -71,14 +197,19 @@ function getVidemFrame() {
         iframe.style.background = '#000';
 
         iframe.setAttribute('allowfullscreen', '');
+
         iframe.setAttribute(
             'allow',
-            'autoplay; fullscreen; picture-in-picture'
+            'autoplay; fullscreen; picture-in-picture; encrypted-media'
         );
 
         iframe.setAttribute('frameborder', '0');
+
         iframe.setAttribute('loading', 'eager');
+
         iframe.setAttribute('referrerpolicy', 'origin');
+
+        iframe.src = 'about:blank';
 
         player.replaceWith(iframe);
 
@@ -87,7 +218,6 @@ function getVidemFrame() {
 
     return player;
 }
-
 
 // =========================================
 // TV SERIES CONTROLS
@@ -101,9 +231,9 @@ function createTVControls() {
         return controls;
     }
 
-    const player = getVidemFrame();
+    const container = getVideoContainer();
 
-    if (!player) return null;
+    if (!container) return null;
 
     controls = document.createElement('div');
 
@@ -162,33 +292,40 @@ function createTVControls() {
         </button>
     `;
 
-    player.insertAdjacentElement('afterend', controls);
+    // Keep TV controls outside the fullscreen video container.
+    container.insertAdjacentElement('afterend', controls);
 
     document.getElementById('videm-play-episode')
         .addEventListener('click', function () {
 
             const season = document.getElementById('videm-season');
+
             const episode = document.getElementById('videm-episode');
 
             const s = parseInt(season.value, 10);
+
             const e = parseInt(episode.value, 10);
 
-            if (!Number.isInteger(s) || s < 1 ||
-                !Number.isInteger(e) || e < 1) {
+            if (
+                !Number.isInteger(s) || s < 1 ||
+                !Number.isInteger(e) || e < 1
+            ) {
 
                 setVideoStatus('Enter a valid season and episode.');
+
                 return;
             }
 
             currentSeason = s;
+
             currentEpisode = e;
 
             playVidemTV(currentItem, s, e);
+
         });
 
     return controls;
 }
-
 
 // =========================================
 // STOP PLAYER
@@ -199,19 +336,21 @@ function stopCrunchMovie() {
     const player = getVideoElement();
 
     if (player && player.tagName.toLowerCase() === 'iframe') {
+
         player.src = 'about:blank';
     }
 
     const controls = document.getElementById('videm-tv-controls');
 
     if (controls) {
+
         controls.style.display = 'none';
     }
 
     currentSeason = 1;
+
     currentEpisode = 1;
 }
-
 
 // =========================================
 // PLAY MOVIE THROUGH VIDEM
@@ -220,7 +359,9 @@ function stopCrunchMovie() {
 function playVidemMovie(item) {
 
     if (!item || !item.id) {
+
         setVideoStatus('Movie ID unavailable.');
+
         return;
     }
 
@@ -234,19 +375,20 @@ function playVidemMovie(item) {
 
     const embedURL = `${VIDEM_BASE_URL}/movie/${movieID}`;
 
-    player.src = embedURL;
-
     player.style.display = 'block';
+
+    player.src = embedURL;
 
     const controls = document.getElementById('videm-tv-controls');
 
     if (controls) {
+
         controls.style.display = 'none';
     }
 
     setVideoStatus('Loading movie player...');
-}
 
+}
 
 // =========================================
 // PLAY TV SERIES THROUGH VIDEM
@@ -255,7 +397,9 @@ function playVidemMovie(item) {
 function playVidemTV(item, season = 1, episode = 1) {
 
     if (!item || !item.id) {
+
         setVideoStatus('TV series ID unavailable.');
+
         return;
     }
 
@@ -263,29 +407,33 @@ function playVidemTV(item, season = 1, episode = 1) {
 
     if (!player) return;
 
-    stopCrunchMovie();
-
-    const tvID = encodeURIComponent(String(item.id));
-
     const s = parseInt(season, 10);
+
     const e = parseInt(episode, 10);
 
-    if (!Number.isInteger(s) || s < 1 ||
-        !Number.isInteger(e) || e < 1) {
+    if (
+        !Number.isInteger(s) || s < 1 ||
+        !Number.isInteger(e) || e < 1
+    ) {
 
         setVideoStatus('Invalid season or episode.');
+
         return;
     }
 
+    stopCrunchMovie();
+
     currentSeason = s;
+
     currentEpisode = e;
 
-    const embedURL =
-        `${VIDEM_BASE_URL}/tv/${tvID}/${s}/${e}`;
+    const tvID = encodeURIComponent(String(item.id));
 
-    player.src = embedURL;
+    const embedURL = `${VIDEM_BASE_URL}/tv/${tvID}/${s}/${e}`;
 
     player.style.display = 'block';
+
+    player.src = embedURL;
 
     const controls = createTVControls();
 
@@ -299,8 +447,8 @@ function playVidemTV(item, season = 1, episode = 1) {
     }
 
     setVideoStatus(`Loading Season ${s}, Episode ${e}...`);
-}
 
+}
 
 // =========================================
 // CHANGE VIDEO SOURCE
@@ -310,11 +458,7 @@ function changeServer() {
 
     if (!currentItem) return;
 
-    const isTV =
-        currentItem.media_type === 'tv' ||
-        (!currentItem.media_type &&
-         !currentItem.title &&
-         !!currentItem.name);
+    const isTV = currentItem.media_type === 'tv';
 
     if (isTV) {
 
@@ -326,7 +470,6 @@ function changeServer() {
 
     }
 }
-
 
 // =========================================
 // FETCH TRENDING CONTENT
@@ -341,6 +484,7 @@ async function fetchTrending(type) {
         );
 
         if (!response.ok) {
+
             throw new Error('Unable to fetch trending content');
         }
 
@@ -358,7 +502,6 @@ async function fetchTrending(type) {
         return [];
     }
 }
-
 
 // =========================================
 // FETCH TRENDING ANIME
@@ -404,7 +547,6 @@ async function fetchTrendingAnime() {
     ).values()];
 }
 
-
 // =========================================
 // DISPLAY MAIN BANNER
 // =========================================
@@ -425,10 +567,8 @@ function displayBanner(item) {
             `url("${IMG_URL}${item.backdrop_path}")`;
     }
 
-    title.textContent =
-        item.title || item.name || 'Trending';
+    title.textContent = item.title || item.name || 'Trending';
 }
-
 
 // =========================================
 // DISPLAY MOVIE / TV / ANIME LIST
@@ -438,10 +578,7 @@ function displayList(items, containerId) {
 
     const container = document.getElementById(containerId);
 
-    if (!container) {
-        console.warn(`Container #${containerId} not found.`);
-        return;
-    }
+    if (!container) return;
 
     container.innerHTML = '';
 
@@ -458,14 +595,15 @@ function displayList(items, containerId) {
         img.loading = 'lazy';
 
         img.addEventListener('click', () => {
+
             showDetails(item);
+
         });
 
         container.appendChild(img);
 
     });
 }
-
 
 // =========================================
 // SHOW MOVIE DETAILS
@@ -475,10 +613,9 @@ function showDetails(item) {
 
     if (!item) return;
 
-    // Stop previously selected movie.
-    stopCrunchMovie();
-
     currentItem = item;
+
+    stopCrunchMovie();
 
     const title = document.getElementById('modal-title');
 
@@ -494,8 +631,7 @@ function showDetails(item) {
 
     if (title) {
 
-        title.textContent =
-            item.title || item.name || 'Untitled';
+        title.textContent = item.title || item.name || 'Untitled';
     }
 
     if (description) {
@@ -530,7 +666,6 @@ function showDetails(item) {
     changeServer();
 }
 
-
 // =========================================
 // CLOSE MOVIE MODAL
 // =========================================
@@ -539,15 +674,27 @@ function closeModal() {
 
     const modal = document.getElementById('modal');
 
+    if (isPlayerFullscreen()) {
+
+        if (document.exitFullscreen) {
+
+            document.exitFullscreen().catch(console.error);
+
+        } else if (document.webkitExitFullscreen) {
+
+            document.webkitExitFullscreen();
+        }
+    }
+
     stopCrunchMovie();
 
     if (modal) {
+
         modal.style.display = 'none';
     }
 
     currentItem = null;
 }
-
 
 // =========================================
 // SEARCH MODAL
@@ -560,14 +707,15 @@ function openSearchModal() {
     const input = document.getElementById('search-input');
 
     if (modal) {
+
         modal.style.display = 'flex';
     }
 
     if (input) {
+
         input.focus();
     }
 }
-
 
 function closeSearchModal() {
 
@@ -576,14 +724,15 @@ function closeSearchModal() {
     const results = document.getElementById('search-results');
 
     if (modal) {
+
         modal.style.display = 'none';
     }
 
     if (results) {
+
         results.innerHTML = '';
     }
 }
-
 
 // =========================================
 // SEARCH MOVIES / TV SHOWS
@@ -600,6 +749,8 @@ async function searchTMDB() {
     const query = input.value.trim();
 
     clearTimeout(searchTimeout);
+
+    const requestId = ++searchRequestId;
 
     if (!query) {
 
@@ -619,10 +770,14 @@ async function searchTMDB() {
             );
 
             if (!response.ok) {
+
                 throw new Error('Search failed');
             }
 
             const data = await response.json();
+
+            // Ignore outdated search responses.
+            if (requestId !== searchRequestId) return;
 
             container.innerHTML = '';
 
@@ -662,21 +817,23 @@ async function searchTMDB() {
 
         } catch (error) {
 
+            if (requestId !== searchRequestId) return;
+
             console.error('Search error:', error);
 
-            container.textContent =
-                'Unable to search right now.';
+            container.textContent = 'Unable to search right now.';
         }
 
     }, 350);
 }
-
 
 // =========================================
 // INITIALIZE WEBSITE
 // =========================================
 
 async function init() {
+
+    initializeFullscreen();
 
     try {
 
@@ -710,84 +867,13 @@ async function init() {
     }
 }
 
-
 // =========================================
 // START WEBSITE
 // =========================================
 
 document.addEventListener('DOMContentLoaded', init);
 
-
-
-
-/* =========================================
-   CRUNCHMOVIES FULLSCREEN SUPPORT
-   VIDEM IFRAME PLAYER
-========================================= */
-
-(function () {
-
-    function initializeFullscreen() {
-
-        const container = document.getElementById("video-container");
-
-        if (!container) return;
-
-        // Avoid duplicate listeners
-        if (container.dataset.fullscreenReady === "true") return;
-
-        container.dataset.fullscreenReady = "true";
-
-        // Double-click the player container
-        container.addEventListener("dblclick", async function (event) {
-
-            // Ignore double-clicks outside the player
-            if (event.target === container) return;
-
-            try {
-
-                if (document.fullscreenElement) {
-
-                    await document.exitFullscreen();
-
-                } else if (container.requestFullscreen) {
-
-                    await container.requestFullscreen();
-
-                }
-
-            } catch (error) {
-
-                console.error("Fullscreen error:", error);
-
-            }
-
-        });
-
-        // Fullscreen status
-        document.addEventListener("fullscreenchange", function () {
-
-            console.log(
-                document.fullscreenElement
-                    ? "CrunchMovies: Fullscreen ON"
-                    : "CrunchMovies: Fullscreen OFF"
-            );
-
-        });
-
-    }
-
-    if (document.readyState === "loading") {
-
-        document.addEventListener(
-            "DOMContentLoaded",
-            initializeFullscreen
-        );
-
-    } else {
-
-        initializeFullscreen();
-
-    }
-
-})();
+// =========================================
+// END OF CRUNCHMOVIES HOME.JS
+// =========================================
+```
