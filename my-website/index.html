@@ -1,93 +1,199 @@
+
+<!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>My Website</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>CrunchMovies</title>
+
+  <!-- Original CSS -->
   <link rel="stylesheet" href="css/home.css">
   <link rel="preload" href="css/home.css" as="style">
+
+  <!-- JavaScript -->
   <link rel="preload" href="js/home.js" as="script">
+  <script defer src="js/home.js"></script>
+
+  <!-- PWA Manifest -->
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <script defer src="js/home.js"></script> 
 
-<script type="text/javascript" data-cfasync="false">
-/*<![CDATA[/* */
-(function(){var s=window,k="d8e1cd02f8b33745ef76cb36fdb64849",i=[["siteId",367-517*727-889*444+6084068],["minBid",0],["popundersPerIP","0"],["delayBetween",0],["default",false],["defaultPerDay",0],["topmostLayer","auto"]],x=["d3d3LmNkbjRhZHMuY29tL1F0L3dqc2NoYW5uZWwubWluLmpz","ZDNnNW92Zm5nanc5YncuY2xvdWRmcm9udC5uZXQvVkQvVnVBbi9hdHdvLm1pbi5jc3M="],t=-1,d,a,e=function(){clearTimeout(a);t++;if(x[t]&&!(1822956430000<(new Date).getTime()&&1<t)){d=s.document.createElement("script");d.type="text/javascript";d.async=!0;var c=s.document.getElementsByTagName("script")[0];d.src="https://"+atob(x[t]);d.crossOrigin="anonymous";d.onerror=e;d.onload=function(){clearTimeout(a);s[k.slice(0,16)+k.slice(0,16)]||e()};a=setTimeout(e,5E3);c.parentNode.insertBefore(d,c)}};if(!s[k]){try{Object.freeze(s[k]=i)}catch(e){}e()}})();
-/*]]>/* */
-</script>
+  <!-- Font Awesome -->
+  <link rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
-  
 </head>
 
 <body>
+
+  <!-- NAVIGATION -->
   <div class="navbar">
-    <img src="logo.png" alt="LOGO HERE" />
+
+    <img src="logo.png" alt="CrunchMovies Logo">
+
     <div class="nav-links">
+
       <a href="index.html">Home</a>
-      <input type="text" class="search-bar" placeholder="Search..." onfocus="openSearchModal()" />
+
+      <input
+        type="text"
+        class="search-bar"
+        placeholder="Search..."
+        onfocus="openSearchModal()"
+      >
+
     </div>
+
   </div>
 
+
+  <!-- MAIN BANNER -->
   <div class="banner" id="banner">
+
     <h1 id="banner-title"></h1>
+
   </div>
 
+
+  <!-- TRENDING MOVIES -->
   <div class="row">
+
     <h2>Trending Movies</h2>
+
     <div class="list" id="movies-list"></div>
+
   </div>
 
+
+  <!-- TRENDING TV SHOWS -->
   <div class="row">
+
     <h2>Trending TV Shows</h2>
+
     <div class="list" id="tvshows-list"></div>
+
   </div>
 
+
+  <!-- TRENDING ANIME -->
   <div class="row">
+
     <h2>Trending Anime</h2>
+
     <div class="list" id="anime-list"></div>
+
   </div>
 
+
+  <!-- MOVIE DETAILS MODAL -->
   <div class="modal" id="modal">
+
     <div class="modal-content">
-      <span class="close" onclick="closeModal()" style="color: red;">&times;</span>
+
+      <span
+        class="close"
+        onclick="closeModal()"
+        style="color:red;"
+      >&times;</span>
+
+
+      <!-- MOVIE INFORMATION -->
       <div class="modal-body">
-        <img id="modal-image" src="" alt="" />
+
+        <img
+          id="modal-image"
+          src=""
+          alt="Movie Poster"
+        >
+
         <div class="modal-text">
+
           <h2 id="modal-title"></h2>
+
           <div class="stars" id="modal-rating"></div>
+
           <p id="modal-description"></p>
+
         </div>
+
       </div>
 
+
+      <!-- FULL MOVIE PLAYER -->
       <div class="server-selector">
-        <label for="server">Change Server:</label>
+
+        <label for="server">Full Movie Player:</label>
+
         <select id="server" onchange="changeServer()">
-          <option value="vidsrc.cc">Vidsrc.cc</option>
-          <option value="vidsrc.me">Vidsrc.me</option>
-          <option value="player.videasy.net">Player.Videasy.net</option>
+
+          <option value="direct">Full Movie</option>
+
         </select>
+
       </div>
 
-      <iframe id="modal-video" width="100%" height="315" frameborder="0" allowfullscreen></iframe>
+
+      <!-- VIDEO PLAYER -->
+      <iframe
+        id="modal-video"
+        width="100%"
+        height="315"
+        frameborder="0"
+        allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+        allowfullscreen
+        referrerpolicy="strict-origin-when-cross-origin">
+      </iframe>
+
     </div>
+
   </div>
 
+
+  <!-- SEARCH MODAL -->
   <div class="search-modal" id="search-modal">
-    <span class="close" onclick="closeSearchModal()" style="color: red;">&times;</span>
-    <input type="text" id="search-input" placeholder="Search for a movie or show..." oninput="searchTMDB()" />
+
+    <span
+      class="close"
+      onclick="closeSearchModal()"
+      style="color:red;"
+    >&times;</span>
+
+
+    <input
+      type="text"
+      id="search-input"
+      placeholder="Search for a movie or show..."
+      oninput="searchTMDB()"
+    >
+
+
     <div class="results" id="search-results"></div>
+
   </div>
 
+
+  <!-- FOOTER -->
   <footer class="footer">
+
     <div class="footer-content">
-      <p>&copy; 2025 My Website. All rights reserved.</p>
+
+      <p>&copy; 2025 CrunchMovies. All rights reserved.</p>
+
       <div class="footer-links">
+
         <a href="#">Disclaimer</a>
+
         <a href="#">About Us</a>
+
         <a href="#">Contact Us</a>
+
       </div>
+
     </div>
+
   </footer>
 
 </body>
+
 </html>
