@@ -127,30 +127,26 @@
         </select>
 
       </div>
+     
+<!-- VIDEO PLAYER -->
+<div class="video-container" id="video-container">
 
-      <!-- VIDEO PLAYER -->
-      <div class="video-container">
+  <video
+    id="modal-video"
+    controls
+    playsinline
+    preload="metadata"
+    poster=""
+    style="width:100%; height:auto; background:#000; aspect-ratio:16/9;"
+  >
+    Your browser does not support HTML5 video.
+  </video>
 
-        <video
-          id="modal-video"
-          controls
-          playsinline
-          preload="metadata"
-          poster=""
-          style="width:100%; height:auto; background:#000; aspect-ratio:16/9;"
-        >
-          Your browser does not support HTML5 video.
-        </video>
+  <p id="video-status">
+    Select an available video source.
+  </p>
 
-        <p id="video-status">
-          Select an available video source.
-        </p>
-
-      </div>
-
-    </div>
-
-  </div>
+</div>
 
   <!-- SEARCH MODAL -->
   <div class="search-modal" id="search-modal">
