@@ -189,11 +189,62 @@
 
   </footer>
 
-  <!-- PLAYER SCRIPT -->
-  <script src="js/player.js"></script>
-
   <!-- HOME SCRIPT -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <script src="js/home.js"></script>
+
+  
+/* =========================================
+   CRUNCHMOVIES FULLSCREEN VIDEO SUPPORT
+========================================= */
+
+(function () {
+
+  const video = document.getElementById("modal-video");
+  const container = document.getElementById("video-container");
+
+  if (!video || !container) return;
+
+  // Double-click video to enter or exit fullscreen
+  video.addEventListener("dblclick", async function () {
+
+    try {
+
+      if (document.fullscreenElement) {
+
+        await document.exitFullscreen();
+
+      } else if (container.requestFullscreen) {
+
+        await container.requestFullscreen();
+
+      } else if (video.webkitEnterFullscreen) {
+
+        video.webkitEnterFullscreen();
+
+      }
+
+    } catch (error) {
+
+      console.error("Fullscreen error:", error);
+
+    }
+
+  });
+
+  // Handle fullscreen changes
+  document.addEventListener("fullscreenchange", function () {
+
+    if (document.fullscreenElement === container) {
+      console.log("Video entered fullscreen");
+    } else {
+      console.log("Video exited fullscreen");
+    }
+
+  });
+
+})();
+
 
   <!-- POPADS ADVERTISEMENT - PRESERVED -->
   <script type="text/javascript" data-cfasync="false">
