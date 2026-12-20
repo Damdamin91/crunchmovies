@@ -476,19 +476,28 @@ function changeServer() {
 // =========================================
 
 async function fetchTrending(type) {
+    const url = `${BASE_URL}/trending/${type}/week?api_key=${API_KEY}`;
 
     try {
+        console.log(`Fetching trending ${type}...`);
 
-        const response = await fetch(
-            `${BASE_URL}/trending/${type}/week?api_key=${API_KEY}`
-        );
+        const response = await fetch(url);
 
         if (!response.ok) {
+            const errorText = await response.text();
 
-            throw new Error('Unable to fetch trending content');
+            throw new Error(
+                `TMDB ${type} error: HTTP ${response.status} - ${errorText}`
+            );
         }
 
         const data = await response.json();
+
+        console.log(
+            `${type} loaded:`,
+            data.results?.length || 0,
+            'items'
+        );
 
         return (data.results || []).map(item => ({
             ...item,
@@ -496,8 +505,7 @@ async function fetchTrending(type) {
         }));
 
     } catch (error) {
-
-        console.error('Trending error:', error);
+        console.error(`TMDB ${type} request failed:`, error);
 
         return [];
     }
