@@ -719,54 +719,75 @@ document.addEventListener('DOMContentLoaded', init);
 
 
 
+
 /* =========================================
-   CRUNCHMOVIES FULLSCREEN VIDEO SUPPORT
+   CRUNCHMOVIES FULLSCREEN SUPPORT
+   VIDEM IFRAME PLAYER
 ========================================= */
 
 (function () {
 
-  const video = document.getElementById("modal-video");
-  const container = document.getElementById("video-container");
+    function initializeFullscreen() {
 
-  if (!video || !container) return;
+        const container = document.getElementById("video-container");
 
-  // Double-click video to enter or exit fullscreen
-  video.addEventListener("dblclick", async function () {
+        if (!container) return;
 
-    try {
+        // Avoid duplicate listeners
+        if (container.dataset.fullscreenReady === "true") return;
 
-      if (document.fullscreenElement) {
+        container.dataset.fullscreenReady = "true";
 
-        await document.exitFullscreen();
+        // Double-click the player container
+        container.addEventListener("dblclick", async function (event) {
 
-      } else if (container.requestFullscreen) {
+            // Ignore double-clicks outside the player
+            if (event.target === container) return;
 
-        await container.requestFullscreen();
+            try {
 
-      } else if (video.webkitEnterFullscreen) {
+                if (document.fullscreenElement) {
 
-        video.webkitEnterFullscreen();
+                    await document.exitFullscreen();
 
-      }
+                } else if (container.requestFullscreen) {
 
-    } catch (error) {
+                    await container.requestFullscreen();
 
-      console.error("Fullscreen error:", error);
+                }
+
+            } catch (error) {
+
+                console.error("Fullscreen error:", error);
+
+            }
+
+        });
+
+        // Fullscreen status
+        document.addEventListener("fullscreenchange", function () {
+
+            console.log(
+                document.fullscreenElement
+                    ? "CrunchMovies: Fullscreen ON"
+                    : "CrunchMovies: Fullscreen OFF"
+            );
+
+        });
 
     }
 
-  });
+    if (document.readyState === "loading") {
 
-  // Handle fullscreen changes
-  document.addEventListener("fullscreenchange", function () {
+        document.addEventListener(
+            "DOMContentLoaded",
+            initializeFullscreen
+        );
 
-    if (document.fullscreenElement === container) {
-      console.log("Video entered fullscreen");
     } else {
-      console.log("Video exited fullscreen");
-    }
 
-  });
+        initializeFullscreen();
+
+    }
 
 })();
-
