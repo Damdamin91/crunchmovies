@@ -135,19 +135,26 @@
 
 
       <!-- VIDEO PLAYER -->
-      <iframe
-        id="modal-video"
-        width="100%"
-        height="315"
-        frameborder="0"
-        allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-        allowfullscreen
-        referrerpolicy="strict-origin-when-cross-origin">
-      </iframe>
+<div class="video-container">
+  <video
+    id="modal-video"
+    controls
+    playsinline
+    preload="metadata"
+    poster=""
+    style="width:100%; height:auto; background:#000; aspect-ratio:16/9;"
+  >
+    Your browser does not support HTML5 video.
+  </video>
 
-    </div>
+  <p id="video-status">
+    Select an available video source.
+  </p>
+</div>
 
-  </div>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<script src="js/player.js"></script>
+
 
 
   <!-- SEARCH MODAL -->
